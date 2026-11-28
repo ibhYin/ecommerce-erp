@@ -1,0 +1,6 @@
+# 提交前跑 ruff 检查；格式由 make lint 的 ruff format 统一
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff

@@ -1,0 +1,24 @@
+[project]
+name = "erp-backend"
+version = "0.1.0"
+description = "电商 ERP Demo 后端（面试演示项目）"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B"]
+# E501：中文注释经常超宽，行宽交给 ruff format
+# B008：FastAPI 的 Depends() 默认参数模式
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 让 pytest 能从 backend/ 目录导入 app 包
+pythonpath = ["."]
+asyncio_mode = "auto"
+# 全部测试与夹具共用一个会话级事件循环，避免 aiomysql 连接跨循环使用
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"

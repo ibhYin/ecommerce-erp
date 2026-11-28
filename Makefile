@@ -1,10 +1,44 @@
 # 电商 ERP Demo —— Makefile
-# 除 env 外，所有执行 Python 的目标都要求先激活 conda 环境 erp（见 check-env）。
+# 除 env/down 外，所有执行 Python 的目标都要求先激活 conda 环境 erp（见 check-env）。
 # 注意：conda 在非交互 shell 里不可直接用，所以这里用绝对路径。
 
+SHELL := /bin/bash
+
+BACKEND_DIR := backend
 CONDA := /opt/anaconda3/bin/conda
 
-.PHONY: env
+# pip 备用镜像：make setup PIP_INDEX=https://mirrors.aliyun.com/pypi/simple/
+PIP_INDEX ?=
+ifeq ($(PIP_INDEX),)
+PIP_INDEX_FLAG :=
+else
+PIP_INDEX_FLAG := -i $(PIP_INDEX)
+endif
+
+.PHONY: env check-env setup dev test lint migrate down
 
 env:
 	$(CONDA) create -n erp python=3.12 -y --override-channels -c https://repo.anaconda.com/pkgs/main
+
+check-env:
+	@test "$$CONDA_DEFAULT_ENV" = "erp" || { echo "请先执行: source /opt/anaconda3/etc/profile.d/conda.sh && conda activate erp"; exit 1; }
+
+# —— 以下目标都会执行 Python，必须先激活 erp 环境 ——
+
+setup: check-env
+	@echo "（任务 0.5 实现：装依赖、起开发库、迁移）"
+
+dev: check-env
+	@echo "（任务 0.6 实现）"
+
+test: check-env
+	@echo "（任务 0.6 实现）"
+
+lint: check-env
+	@echo "（任务 0.6 实现）"
+
+migrate: check-env
+	@echo "（任务 0.5 实现）"
+
+down:
+	docker compose -f deploy/docker-compose.dev.yml down
