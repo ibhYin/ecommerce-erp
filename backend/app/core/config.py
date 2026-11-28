@@ -72,7 +72,7 @@ class Settings(BaseSettings):
             raise RuntimeError("生产环境必须设置 JWT_SECRET")
         global _dev_jwt_secret
         if _dev_jwt_secret is None:
-            warnings.warn("JWT_SECRET 未设置，开发环境使用随机值（重启后旧令牌失效）")
+            warnings.warn("JWT_SECRET 未设置，开发环境使用随机值（重启后旧令牌失效）", stacklevel=2)
             _dev_jwt_secret = secrets.token_hex(32)
         return _dev_jwt_secret
 

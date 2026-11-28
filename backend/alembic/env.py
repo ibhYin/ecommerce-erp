@@ -7,11 +7,10 @@ from __future__ import annotations
 
 from logging.config import fileConfig
 
+import app.models  # noqa: F401  确保所有模型注册到 Base.metadata
 from alembic import context
-
 from app.core.config import settings
 from app.db.base import Base
-import app.models  # noqa: F401  确保所有模型注册到 Base.metadata
 
 config = context.config
 
