@@ -1,0 +1,22 @@
+# 运行依赖（版本为 2026-11-28 实际安装解析结果）
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+sqlalchemy==2.1.9
+aiomysql==0.3.2
+pymysql==1.2.4
+cryptography==50.0.2
+alembic==1.20.1
+greenlet==3.5.6
+celery[redis]==5.7.0
+redis==8.2.0
+pyjwt==2.15.1
+bcrypt==5.0.0
+httpx==0.29.0
+
+# 开发依赖
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.17.6
+pre-commit==4.7.0

@@ -1,0 +1,10 @@
+# conda 环境一键重建：conda env create -f backend/environment.yml
+# 注意：conda 渠道用官方源（清华镜像当前不可用，见设计文档 §4.2）
+name: erp
+channels:
+  - https://repo.anaconda.com/pkgs/main
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r requirements.txt
