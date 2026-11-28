@@ -26,7 +26,9 @@ check-env:
 # —— 以下目标都会执行 Python，必须先激活 erp 环境 ——
 
 setup: check-env
-	@echo "（任务 0.5 实现：装依赖、起开发库、迁移）"
+	pip install -r $(BACKEND_DIR)/requirements.txt $(PIP_INDEX_FLAG)
+	docker compose -f deploy/docker-compose.dev.yml up -d --wait --wait-timeout 180
+	$(MAKE) migrate
 
 dev: check-env
 	@echo "（任务 0.6 实现）"
@@ -38,7 +40,7 @@ lint: check-env
 	@echo "（任务 0.6 实现）"
 
 migrate: check-env
-	@echo "（任务 0.5 实现）"
+	cd $(BACKEND_DIR) && alembic upgrade head
 
 down:
 	docker compose -f deploy/docker-compose.dev.yml down
