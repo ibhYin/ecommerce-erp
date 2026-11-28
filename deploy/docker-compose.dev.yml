@@ -1,0 +1,39 @@
+# 开发数据库容器：MySQL 宿主机 13306、Redis 宿主机 16379
+# 端口只绑定 127.0.0.1；3306/6379 已被 interview-* 容器占用，不得使用
+# 环境变量取自仓库根目录 .env
+name: erp-demo
+
+services:
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:13306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-erp_root_123}
+      MYSQL_DATABASE: ${DB_NAME:-erp}
+      MYSQL_USER: ${DB_USER:-erp}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-erp_123456}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - erp_mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  erp_mysql_data:
