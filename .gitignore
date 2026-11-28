@@ -19,3 +19,6 @@ dist/
 # 日志与系统文件
 *.log
 .DS_Store
+
+# 本地工具
+.zcode/

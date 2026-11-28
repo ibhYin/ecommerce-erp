@@ -31,13 +31,13 @@ setup: check-env
 	$(MAKE) migrate
 
 dev: check-env
-	@echo "（任务 0.6 实现）"
+	cd $(BACKEND_DIR) && uvicorn app.main:app --reload --port 8000
 
 test: check-env
-	@echo "（任务 0.6 实现）"
+	cd $(BACKEND_DIR) && pytest
 
 lint: check-env
-	@echo "（任务 0.6 实现）"
+	cd $(BACKEND_DIR) && ruff check . && ruff format --check .
 
 migrate: check-env
 	cd $(BACKEND_DIR) && alembic upgrade head

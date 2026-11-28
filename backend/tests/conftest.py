@@ -1,6 +1,9 @@
 """pytest 全局夹具。
 
-任务 0.4 先提供 app/client（健康检查测试依赖）；任务 0.6 扩展数据库与 Redis 夹具。
+- 测试库 erp_test：表结构由 Alembic 迁移建出（不用 create_all），会话开始时重建，
+  保证迁移脚本每次跑测试都被验证。
+- 每个测试开始前：清空全部业务表 + 清空 Redis 15 号库；
+  基础种子（seed_base）在 Phase 1 任务 1.3 完成后接入本钩子。
 """
 
 import os
@@ -8,10 +11,81 @@ import os
 # 必须在导入 app 之前设置：Settings 用它决定连测试库还是开发库
 os.environ.setdefault("APP_ENV", "test")
 
-import httpx
-import pytest
+from pathlib import Path
 
+import httpx
+import pymysql
+import pytest
+import redis.asyncio as aioredis
+from alembic.config import Config
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from alembic import command
+from app.core.config import settings
+from app.db.base import Base
 from app.main import app as fastapi_app
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+def _recreate_test_db() -> None:
+    """DROP + CREATE 测试库（同步短连接；erp 账号有 erp_test 的全部权限）。"""
+    conn = pymysql.connect(
+        host=settings.db_host,
+        port=settings.db_port,
+        user=settings.db_user,
+        password=settings.db_password,
+    )
+    try:
+        with conn.cursor() as cur:
+            cur.execute(f"DROP DATABASE IF EXISTS {settings.db_test_name}")
+            cur.execute(
+                f"CREATE DATABASE {settings.db_test_name} "
+                "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _run_migrations() -> None:
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", settings.sync_db_url)
+    command.upgrade(cfg, "head")
+
+
+@pytest.fixture(scope="session")
+async def db_engine() -> AsyncEngine:
+    _recreate_test_db()
+    _run_migrations()
+    engine = create_async_engine(settings.async_db_url, poolclass=NullPool)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+async def _clean_data(db_engine):
+    """每个测试开始前清空业务表与 Redis（与开发库完全隔离）。"""
+    async with db_engine.begin() as conn:
+        await conn.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        for table in reversed(Base.metadata.sorted_tables):
+            await conn.execute(table.delete())
+        await conn.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+    redis_client = aioredis.from_url(settings.redis_url_effective)
+    try:
+        await redis_client.flushdb()
+    finally:
+        await redis_client.aclose()
+    yield
+
+
+@pytest.fixture
+async def db_session(db_engine):
+    async with AsyncSession(db_engine, expire_on_commit=False) as session:
+        yield session
 
 
 @pytest.fixture
