@@ -15,7 +15,7 @@ else
 PIP_INDEX_FLAG := -i $(PIP_INDEX)
 endif
 
-.PHONY: env check-env setup dev test lint migrate down
+.PHONY: env check-env setup dev test lint migrate seed down
 
 env:
 	$(CONDA) create -n erp python=3.12 -y --override-channels -c https://repo.anaconda.com/pkgs/main
@@ -29,6 +29,7 @@ setup: check-env
 	pip install -r $(BACKEND_DIR)/requirements.txt $(PIP_INDEX_FLAG)
 	docker compose -f deploy/docker-compose.dev.yml up -d --wait --wait-timeout 180
 	$(MAKE) migrate
+	$(MAKE) seed
 
 dev: check-env
 	cd $(BACKEND_DIR) && uvicorn app.main:app --reload --port 8000
@@ -41,6 +42,9 @@ lint: check-env
 
 migrate: check-env
 	cd $(BACKEND_DIR) && alembic upgrade head
+
+seed: check-env
+	cd $(BACKEND_DIR) && python ../scripts/seed_data.py
 
 down:
 	docker compose -f deploy/docker-compose.dev.yml down

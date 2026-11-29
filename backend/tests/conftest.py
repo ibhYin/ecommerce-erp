@@ -25,6 +25,7 @@ from sqlalchemy.pool import NullPool
 from alembic import command
 from app.core.config import settings
 from app.db.base import Base
+from app.db.init_data import seed_base
 from app.main import app as fastapi_app
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -68,12 +69,14 @@ async def db_engine() -> AsyncEngine:
 
 @pytest.fixture(autouse=True)
 async def _clean_data(db_engine):
-    """每个测试开始前清空业务表与 Redis（与开发库完全隔离）。"""
+    """每个测试开始前：清空业务表 → 重灌基础种子 → 清空 Redis。"""
     async with db_engine.begin() as conn:
         await conn.execute(text("SET FOREIGN_KEY_CHECKS=0"))
         for table in reversed(Base.metadata.sorted_tables):
             await conn.execute(table.delete())
         await conn.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+    async with AsyncSession(db_engine, expire_on_commit=False) as session:
+        await seed_base(session)
     redis_client = aioredis.from_url(settings.redis_url_effective)
     try:
         await redis_client.flushdb()
