@@ -13,13 +13,17 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.db.async_engine import AsyncSessionLocal
+from app.db.async_engine import AsyncSessionLocal, engine
 from app.db.init_data import seed_base
 
 
 async def main() -> None:
-    async with AsyncSessionLocal() as session:
-        await seed_base(session)
+    try:
+        async with AsyncSessionLocal() as session:
+            await seed_base(session)
+    finally:
+        # 在事件循环关闭前释放连接池，避免退出时 aiomysql 连接 GC 报错
+        await engine.dispose()
     print("基础种子完成（权限/角色/账号/仓库/供应商/店铺）")
 
 
