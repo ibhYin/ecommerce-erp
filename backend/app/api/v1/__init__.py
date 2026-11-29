@@ -1,1 +1,9 @@
-"""v1 版本路由。各资源路由在对应模块中定义，由 main.py 汇总注册。"""
+"""v1 版本路由汇总，由 main.py 一次性注册。"""
+
+from fastapi import APIRouter
+
+from app.api.v1 import auth, health
+
+api_router = APIRouter()
+api_router.include_router(health.router)
+api_router.include_router(auth.router)

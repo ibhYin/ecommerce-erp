@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.init_data import seed_base
 from app.main import app as fastapi_app
+from tests.helpers import login
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -100,4 +101,38 @@ def app():
 async def client(app):
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+
+
+async def _authed_client(app, username: str):
+    """以预置账号登录并返回带令牌头的独立客户端（各夹具实例互不影响）。"""
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        data = await login(c, username, settings.seed_admin_password)
+        c.headers["Authorization"] = f"Bearer {data['access_token']}"
+        yield c
+
+
+@pytest.fixture
+async def admin_user(app):
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        return await login(c, "admin", settings.seed_admin_password)
+
+
+@pytest.fixture
+async def admin_client(app):
+    async for c in _authed_client(app, "admin"):
+        yield c
+
+
+@pytest.fixture
+async def warehouse_client(app):
+    async for c in _authed_client(app, "warehouse01"):
+        yield c
+
+
+@pytest.fixture
+async def cs_client(app):
+    async for c in _authed_client(app, "cs01"):
         yield c
