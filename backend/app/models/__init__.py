@@ -1,4 +1,3 @@
-"""ORM 模型包：各模块模型在对应任务中创建，并在本包 __init__ 汇总导入。
+"""ORM 模型包：Alembic env.py 导入本包，确保所有模型注册到 Base.metadata。"""
 
-Alembic 的 env.py 导入本包，确保所有模型注册到 Base.metadata。
-"""
+from app.models import enums, system  # noqa: F401
