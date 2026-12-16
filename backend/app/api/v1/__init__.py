@@ -8,6 +8,7 @@ from app.api.v1 import (
     dashboard,
     health,
     inventory,
+    mock_platform,
     permissions,
     purchase_orders,
     return_orders,
@@ -38,3 +39,4 @@ api_router.include_router(shops.router)
 api_router.include_router(purchase_orders.router)
 api_router.include_router(sales_orders.router)
 api_router.include_router(return_orders.router)
+api_router.include_router(mock_platform.router)
