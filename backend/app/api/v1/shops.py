@@ -22,7 +22,9 @@ async def list_shops(
     _user=Depends(require_permission("shop:read")),
     session: AsyncSession = Depends(get_db),
 ):
-    return ok(await shop_service.list_rows(session, page, page_size, keyword, {"is_active": is_active}))
+    return ok(
+        await shop_service.list_rows(session, page, page_size, keyword, {"is_active": is_active})
+    )
 
 
 @router.post("", status_code=201)

@@ -29,9 +29,7 @@ async def test_sku_with_negative_price_returns_422(admin_client, spu):
 
 async def test_list_skus_pagination(admin_client, spu):
     for i in range(3):
-        resp = await admin_client.post(
-            "/api/v1/skus", json=_sku_body(spu["id"], f"SKU-PG-{i:04d}")
-        )
+        resp = await admin_client.post("/api/v1/skus", json=_sku_body(spu["id"], f"SKU-PG-{i:04d}"))
         assert resp.status_code == 201, resp.text
 
     resp = await admin_client.get("/api/v1/skus", params={"page": 1, "page_size": 2})

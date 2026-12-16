@@ -58,7 +58,9 @@ async def test_release_restores_available(db_session, sku, warehouse):
     await db_session.commit()
     assert await _balance(db_session, sku.id, warehouse.id) == (2, 3)
 
-    await InventoryService.release(db_session, sku.id, warehouse.id, 3, BizType.SALES_RELEASE, "T-2")
+    await InventoryService.release(
+        db_session, sku.id, warehouse.id, 3, BizType.SALES_RELEASE, "T-2"
+    )
     await db_session.commit()
     assert await _balance(db_session, sku.id, warehouse.id) == (5, 0)
 

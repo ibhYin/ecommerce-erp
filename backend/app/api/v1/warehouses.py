@@ -23,7 +23,9 @@ async def list_warehouses(
     session: AsyncSession = Depends(get_db),
 ):
     return ok(
-        await warehouse_service.list_rows(session, page, page_size, keyword, {"is_active": is_active})
+        await warehouse_service.list_rows(
+            session, page, page_size, keyword, {"is_active": is_active}
+        )
     )
 
 
