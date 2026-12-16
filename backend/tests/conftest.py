@@ -18,7 +18,7 @@ import pymysql
 import pytest
 import redis.asyncio as aioredis
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.init_data import seed_base
 from app.main import app as fastapi_app
+from app.models.master import Shop, Supplier, Warehouse
 from tests.helpers import login
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -136,3 +137,46 @@ async def warehouse_client(app):
 async def cs_client(app):
     async for c in _authed_client(app, "cs01"):
         yield c
+
+
+# ---- Phase 2 夹具：supplier/warehouse/shop 直接取基础种子的那一条（顺带验证种子），
+#      spu/sku 通过接口新建（顺带验证主数据接口）。----
+
+
+@pytest.fixture
+async def warehouse(db_session):
+    return (await db_session.scalars(select(Warehouse))).one()
+
+
+@pytest.fixture
+async def supplier(db_session):
+    return (await db_session.scalars(select(Supplier))).one()
+
+
+@pytest.fixture
+async def shop(db_session):
+    return (await db_session.scalars(select(Shop))).one()
+
+
+@pytest.fixture
+async def spu(admin_client):
+    resp = await admin_client.post(
+        "/api/v1/spus", json={"spu_code": "SPU-T-0001", "name": "测试 SPU"}
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["data"]
+
+
+@pytest.fixture
+async def sku(admin_client, spu):
+    resp = await admin_client.post(
+        "/api/v1/skus",
+        json={
+            "spu_id": spu["id"],
+            "sku_code": "SKU-T-0001",
+            "name": "测试 SKU",
+            "sale_price": "25.50",
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["data"]
