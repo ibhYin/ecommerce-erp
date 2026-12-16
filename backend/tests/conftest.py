@@ -27,7 +27,9 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.init_data import seed_base
 from app.main import app as fastapi_app
-from app.models.master import Shop, Supplier, Warehouse
+from app.models.enums import BizType
+from app.models.master import Shop, Sku, Supplier, Warehouse
+from app.services.inventory_service import InventoryService
 from tests.helpers import login
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -168,7 +170,7 @@ async def spu(admin_client):
 
 
 @pytest.fixture
-async def sku(admin_client, spu):
+async def sku(admin_client, spu, db_session):
     resp = await admin_client.post(
         "/api/v1/skus",
         json={
@@ -179,4 +181,22 @@ async def sku(admin_client, spu):
         },
     )
     assert resp.status_code == 201, resp.text
-    return resp.json()["data"]
+    # 回查 ORM 对象：服务层/并发测试直接用属性访问（sku.id）
+    return await db_session.get(Sku, resp.json()["data"]["id"])
+
+
+@pytest.fixture
+def seed_stock(db_engine):
+    """灌库存：`await seed_stock(sku_id, warehouse_id, qty)`。
+
+    内部走 InventoryService.increase 并提交，保证流水与余额自洽。
+    """
+
+    async def _seed(sku_id: int, warehouse_id: int, qty: int) -> None:
+        async with AsyncSession(db_engine, expire_on_commit=False) as session:
+            await InventoryService.increase(
+                session, sku_id, warehouse_id, qty, BizType.PURCHASE_RECEIPT, "SEED-STOCK"
+            )
+            await session.commit()
+
+    return _seed
