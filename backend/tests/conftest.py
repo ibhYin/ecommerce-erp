@@ -142,22 +142,29 @@ async def cs_client(app):
 
 
 # ---- Phase 2 夹具：supplier/warehouse/shop 直接取基础种子的那一条（顺带验证种子），
-#      spu/sku 通过接口新建（顺带验证主数据接口）。----
+#      spu/sku 通过接口新建（顺带验证主数据接口）。
+#      注意都用独立短会话查询：共享的 db_session 一旦先开查询，
+#      REPEATABLE READ 快照会看不到之后 API 写入的数据。----
+
+
+async def _fetch_one(db_engine, model):
+    async with AsyncSession(db_engine, expire_on_commit=False) as session:
+        return (await session.scalars(select(model))).one()
 
 
 @pytest.fixture
-async def warehouse(db_session):
-    return (await db_session.scalars(select(Warehouse))).one()
+async def warehouse(db_engine):
+    return await _fetch_one(db_engine, Warehouse)
 
 
 @pytest.fixture
-async def supplier(db_session):
-    return (await db_session.scalars(select(Supplier))).one()
+async def supplier(db_engine):
+    return await _fetch_one(db_engine, Supplier)
 
 
 @pytest.fixture
-async def shop(db_session):
-    return (await db_session.scalars(select(Shop))).one()
+async def shop(db_engine):
+    return await _fetch_one(db_engine, Shop)
 
 
 @pytest.fixture
@@ -170,7 +177,7 @@ async def spu(admin_client):
 
 
 @pytest.fixture
-async def sku(admin_client, spu, db_session):
+async def sku(admin_client, spu, db_engine):
     resp = await admin_client.post(
         "/api/v1/skus",
         json={
@@ -182,7 +189,8 @@ async def sku(admin_client, spu, db_session):
     )
     assert resp.status_code == 201, resp.text
     # 回查 ORM 对象：服务层/并发测试直接用属性访问（sku.id）
-    return await db_session.get(Sku, resp.json()["data"]["id"])
+    async with AsyncSession(db_engine, expire_on_commit=False) as session:
+        return await session.get(Sku, resp.json()["data"]["id"])
 
 
 @pytest.fixture

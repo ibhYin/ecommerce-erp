@@ -1,3 +1,3 @@
 """ORM 模型包：Alembic env.py 导入本包，确保所有模型注册到 Base.metadata。"""
 
-from app.models import enums, inventory, master, system  # noqa: F401
+from app.models import enums, inventory, master, purchase, system  # noqa: F401

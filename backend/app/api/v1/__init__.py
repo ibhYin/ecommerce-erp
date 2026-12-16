@@ -8,6 +8,7 @@ from app.api.v1 import (
     health,
     inventory,
     permissions,
+    purchase_orders,
     roles,
     shops,
     skus,
@@ -30,3 +31,4 @@ api_router.include_router(skus.router)
 api_router.include_router(warehouses.router)
 api_router.include_router(suppliers.router)
 api_router.include_router(shops.router)
+api_router.include_router(purchase_orders.router)

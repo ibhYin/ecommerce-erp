@@ -299,6 +299,7 @@ async def list_inventory(
     page_size: int,
     sku_code: str | None = None,
     sku_name: str | None = None,
+    sku_id: int | None = None,
     warehouse_id: int | None = None,
     low_stock: bool = False,
 ) -> dict:
@@ -326,6 +327,8 @@ async def list_inventory(
         stmt = stmt.where(Sku.sku_code.ilike(f"%{sku_code}%"))
     if sku_name:
         stmt = stmt.where(Sku.name.ilike(f"%{sku_name}%"))
+    if sku_id is not None:
+        stmt = stmt.where(Inventory.sku_id == sku_id)
     if warehouse_id is not None:
         stmt = stmt.where(Inventory.warehouse_id == warehouse_id)
     if low_stock:

@@ -18,6 +18,7 @@ async def list_inventory(
     page_size: int = Query(20, ge=1, le=100),
     sku_code: str | None = None,
     sku_name: str | None = None,
+    sku_id: int | None = None,
     warehouse_id: int | None = None,
     low_stock: int | None = None,
     _user=Depends(require_permission("inventory:read")),
@@ -30,6 +31,7 @@ async def list_inventory(
             page_size,
             sku_code=sku_code,
             sku_name=sku_name,
+            sku_id=sku_id,
             warehouse_id=warehouse_id,
             low_stock=bool(low_stock),
         )
