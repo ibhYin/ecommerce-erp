@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     audit_logs,
     auth,
+    dashboard,
     health,
     inventory,
     permissions,
@@ -26,6 +27,7 @@ api_router.include_router(users.router)
 api_router.include_router(roles.router)
 api_router.include_router(permissions.router)
 api_router.include_router(audit_logs.router)
+api_router.include_router(dashboard.router)
 api_router.include_router(inventory.router)
 api_router.include_router(spus.router)
 api_router.include_router(skus.router)
