@@ -29,7 +29,9 @@ async def summary(session: AsyncSession) -> dict:
     start, end = shanghai_today_range(_now_utc())
 
     today_order_count = await session.scalar(
-        select(func.count()).select_from(SalesOrder).where(
+        select(func.count())
+        .select_from(SalesOrder)
+        .where(
             SalesOrder.created_at >= start,
             SalesOrder.created_at < end,
             SalesOrder.status != SalesOrderStatus.CANCELLED.value,
