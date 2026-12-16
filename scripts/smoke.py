@@ -30,7 +30,9 @@ def expect_status(resp: httpx.Response, status: int, step: str) -> dict:
     return body["data"]
 
 
-def get_inventory(client: httpx.Client, sku_id: int, warehouse_id: int) -> tuple[int, int]:
+def get_inventory(
+    client: httpx.Client, sku_id: int, warehouse_id: int
+) -> tuple[int, int]:
     resp = client.get(
         f"{API}/inventory", params={"sku_id": sku_id, "warehouse_id": warehouse_id}
     )
@@ -41,7 +43,12 @@ def get_inventory(client: httpx.Client, sku_id: int, warehouse_id: int) -> tuple
 
 
 def assert_inventory(
-    client: httpx.Client, sku_id: int, warehouse_id: int, avail: int, locked: int, step: str
+    client: httpx.Client,
+    sku_id: int,
+    warehouse_id: int,
+    avail: int,
+    locked: int,
+    step: str,
 ) -> None:
     got_avail, got_locked = get_inventory(client, sku_id, warehouse_id)
     if (got_avail, got_locked) != (avail, locked):
@@ -86,8 +93,12 @@ def main() -> int:
     )
 
     # 3) 取种子的仓库/供应商/店铺（各 1 条）
-    warehouse_id = expect_status(client.get(f"{API}/warehouses"), 200, "查仓库")["items"][0]["id"]
-    supplier_id = expect_status(client.get(f"{API}/suppliers"), 200, "查供应商")["items"][0]["id"]
+    warehouse_id = expect_status(client.get(f"{API}/warehouses"), 200, "查仓库")[
+        "items"
+    ][0]["id"]
+    supplier_id = expect_status(client.get(f"{API}/suppliers"), 200, "查供应商")[
+        "items"
+    ][0]["id"]
     shop_id = expect_status(client.get(f"{API}/shops"), 200, "查店铺")["items"][0]["id"]
 
     # 4) 采购 100：建单 → 提交 → 审批 → 收货
@@ -103,8 +114,12 @@ def main() -> int:
         201,
         "新建采购单",
     )
-    expect_status(client.post(f"{API}/purchase-orders/{po['id']}/submit"), 200, "提交采购单")
-    expect_status(client.post(f"{API}/purchase-orders/{po['id']}/approve"), 200, "审批采购单")
+    expect_status(
+        client.post(f"{API}/purchase-orders/{po['id']}/submit"), 200, "提交采购单"
+    )
+    expect_status(
+        client.post(f"{API}/purchase-orders/{po['id']}/approve"), 200, "审批采购单"
+    )
     expect_status(
         client.post(
             f"{API}/purchase-orders/{po['id']}/receipts",
