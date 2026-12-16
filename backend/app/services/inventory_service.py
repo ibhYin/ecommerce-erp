@@ -285,10 +285,38 @@ class InventoryService:
         """多 SKU 锁库：按 (sku_id, warehouse_id) 升序执行，避免交叉加锁死锁。
 
         items 形如 [(sku_id, warehouse_id, qty), ...]；任一 SKU 失败即抛异常，
-        由调用方回滚整个事务。
+        由调用方回滚整个事务。release_many / unlock_and_deduct_many 同理。
         """
         return [
             await cls.lock(session, sku_id, warehouse_id, qty, biz_type, biz_no)
+            for sku_id, warehouse_id, qty in sorted(items, key=lambda t: (t[0], t[1]))
+        ]
+
+    @classmethod
+    async def release_many(
+        cls,
+        session: AsyncSession,
+        items: list[tuple[int, int, int]],
+        biz_type: BizType | str,
+        biz_no: str,
+    ) -> list[InventoryTxn]:
+        """多 SKU 释放锁定（取消已审核订单）。"""
+        return [
+            await cls.release(session, sku_id, warehouse_id, qty, biz_type, biz_no)
+            for sku_id, warehouse_id, qty in sorted(items, key=lambda t: (t[0], t[1]))
+        ]
+
+    @classmethod
+    async def unlock_and_deduct_many(
+        cls,
+        session: AsyncSession,
+        items: list[tuple[int, int, int]],
+        biz_type: BizType | str,
+        biz_no: str,
+    ) -> list[InventoryTxn]:
+        """多 SKU 发货扣减锁定。"""
+        return [
+            await cls.unlock_and_deduct(session, sku_id, warehouse_id, qty, biz_type, biz_no)
             for sku_id, warehouse_id, qty in sorted(items, key=lambda t: (t[0], t[1]))
         ]
 
