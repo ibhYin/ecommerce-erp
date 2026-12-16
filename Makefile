@@ -15,7 +15,7 @@ else
 PIP_INDEX_FLAG := -i $(PIP_INDEX)
 endif
 
-.PHONY: env check-env setup dev test lint migrate seed down
+.PHONY: env check-env setup dev test lint migrate seed smoke down
 
 env:
 	$(CONDA) create -n erp python=3.12 -y --override-channels -c https://repo.anaconda.com/pkgs/main
@@ -45,6 +45,10 @@ migrate: check-env
 
 seed: check-env
 	cd $(BACKEND_DIR) && python ../scripts/seed_data.py
+
+# 冒烟脚本对「运行中的」服务发请求，需先另开终端执行 make dev
+smoke: check-env
+	python scripts/smoke.py
 
 down:
 	docker compose -f deploy/docker-compose.dev.yml down
