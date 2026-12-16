@@ -29,6 +29,14 @@ export interface Warehouse {
   is_active: boolean
 }
 
+export interface Supplier {
+  id: number
+  code: string
+  name: string
+  contact: string | null
+  phone: string | null
+}
+
 export function listSpus(params: Record<string, unknown>) {
   return apiGet<Page<Spu>>('/spus', params)
 }
@@ -55,4 +63,20 @@ export function updateSku(id: number, data: Record<string, unknown>) {
 
 export function listWarehouses(params?: Record<string, unknown>) {
   return apiGet<Page<Warehouse>>('/warehouses', params)
+}
+
+export function listSuppliers(params?: Record<string, unknown>) {
+  return apiGet<Page<Supplier>>('/suppliers', params)
+}
+
+export function listShops(params?: Record<string, unknown>) {
+  return apiGet<Page<Shop>>('/shops', params)
+}
+
+export interface Shop {
+  id: number
+  code: string
+  name: string
+  platform: string
+  is_active: boolean
 }
