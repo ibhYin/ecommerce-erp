@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app.core.permissions import PermissionCode
 from app.db.init_data import seed_base
-from app.models.master import Shop, Supplier, Warehouse
+from app.models.master import Shop, Sku, Supplier, Warehouse
 from app.models.system import Permission, Role, RolePermission, User
 
 
@@ -111,3 +111,68 @@ async def test_seed_base_creates_master_data(db_session):
     shop = (await db_session.scalars(select(Shop))).one()
     assert shop.code == "SHOP001"
     assert shop.platform_shop_token, "店铺令牌必须已生成"
+
+
+# ---- 任务 6.2：演示数据 ----
+
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+from app.db.init_data import seed_demo  # noqa: E402
+from app.models.inventory import Inventory, InventoryTxn  # noqa: E402
+from app.models.purchase import PurchaseOrder  # noqa: E402
+from app.models.sales import SalesOrder  # noqa: E402
+
+
+async def test_seed_demo_is_consistent(db_session):
+    """规模符合设计 §10；每个 (sku, warehouse) 的流水累计 == 当前余额。"""
+    await seed_demo(db_session)
+
+    assert await _table_count(db_session, Shop) == 3
+    assert await _table_count(db_session, Sku) == 20
+    assert await _table_count(db_session, PurchaseOrder) == 30
+    assert await _table_count(db_session, SalesOrder) == 200
+
+    # 订单时间铺开最近 30 天
+    oldest = await db_session.scalar(select(func.min(SalesOrder.created_at)))
+    newest = await db_session.scalar(select(func.max(SalesOrder.created_at)))
+    now = datetime.now(timezone.utc)
+    assert newest is not None and oldest is not None
+    assert (now - oldest.replace(tzinfo=timezone.utc)) <= timedelta(days=31)
+    assert (now - newest.replace(tzinfo=timezone.utc)) <= timedelta(days=31)
+
+    # 对账：流水累计 == 余额
+    inventories = (await db_session.scalars(select(Inventory))).all()
+    assert inventories, "演示数据应有库存行"
+    for inv in inventories:
+        changes = (
+            await db_session.execute(
+                select(
+                    func.coalesce(func.sum(InventoryTxn.qty_available_change), 0),
+                    func.coalesce(func.sum(InventoryTxn.qty_locked_change), 0),
+                ).where(
+                    InventoryTxn.sku_id == inv.sku_id,
+                    InventoryTxn.warehouse_id == inv.warehouse_id,
+                )
+            )
+        ).one()
+        assert (changes[0], changes[1]) == (inv.qty_available, inv.qty_locked), (
+            f"库存与流水不平: sku={inv.sku_id} wh={inv.warehouse_id}"
+        )
+
+
+async def test_seed_demo_is_idempotent(db_session):
+    await seed_demo(db_session)
+    before = {
+        "shop": await _table_count(db_session, Shop),
+        "sku": await _table_count(db_session, Sku),
+        "purchase": await _table_count(db_session, PurchaseOrder),
+        "sales": await _table_count(db_session, SalesOrder),
+    }
+    await seed_demo(db_session)
+    after = {
+        "shop": await _table_count(db_session, Shop),
+        "sku": await _table_count(db_session, Sku),
+        "purchase": await _table_count(db_session, PurchaseOrder),
+        "sales": await _table_count(db_session, SalesOrder),
+    }
+    assert before == after

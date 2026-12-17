@@ -15,7 +15,7 @@ else
 PIP_INDEX_FLAG := -i $(PIP_INDEX)
 endif
 
-.PHONY: env check-env setup dev worker test lint migrate seed smoke mock-orders down
+.PHONY: env check-env setup dev worker test lint migrate seed seed-demo smoke mock-orders down
 
 # 模拟订单数量：make mock-orders N=5
 N ?= 5
@@ -52,6 +52,10 @@ migrate: check-env
 
 seed: check-env
 	cd $(BACKEND_DIR) && python ../scripts/seed_data.py
+
+# 演示数据（幂等：已存在自动跳过）
+seed-demo: check-env
+	cd $(BACKEND_DIR) && python ../scripts/seed_data.py --demo
 
 # 冒烟脚本对「运行中的」服务发请求，需先另开终端执行 make dev
 smoke: check-env
