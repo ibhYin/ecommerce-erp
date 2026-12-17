@@ -6,7 +6,9 @@ from app.api.v1 import (
     audit_logs,
     auth,
     dashboard,
+    exports,
     health,
+    imports,
     inventory,
     mock_platform,
     permissions,
@@ -42,3 +44,5 @@ api_router.include_router(sales_orders.router)
 api_router.include_router(return_orders.router)
 api_router.include_router(mock_platform.router)
 api_router.include_router(platform_orders.router)
+api_router.include_router(imports.router)
+api_router.include_router(exports.router)

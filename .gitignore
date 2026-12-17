@@ -22,3 +22,4 @@ dist/
 
 # 本地工具
 .zcode/
+backups/
