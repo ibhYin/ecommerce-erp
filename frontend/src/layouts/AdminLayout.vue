@@ -17,6 +17,9 @@ const menus = [
   { path: '/sales-orders', title: '销售订单', permission: 'sales_order:read' },
   { path: '/return-orders', title: '售后单', permission: 'return_order:read' },
   { path: '/platform-orders', title: '平台订单', permission: 'platform_order:read' },
+  { path: '/system/users', title: '用户管理', permission: 'user:read' },
+  { path: '/system/roles', title: '角色管理', permission: 'role:read' },
+  { path: '/system/audit-logs', title: '操作日志', permission: 'audit_log:read' },
 ]
 const visibleMenus = computed(() => menus.filter((m) => auth.hasPermission(m.permission)))
 const activeMenu = computed(() => route.path)
