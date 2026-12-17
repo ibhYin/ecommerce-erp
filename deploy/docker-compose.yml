@@ -1,0 +1,91 @@
+# 全栈一键启动（验收/演示用；日常开发用 docker-compose.dev.yml）
+# 项目名与 dev 编排不同（erp-demo-stack），容器与端口互不冲突；
+# mysql/redis 不映射宿主机端口（只在 compose 网络内互通），宿主机只暴露 8088。
+# 用完执行 `docker compose -f deploy/docker-compose.yml down` 停掉并移除。
+name: erp-demo-stack
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root_123456
+      MYSQL_DATABASE: erp
+      MYSQL_USER: erp
+      MYSQL_PASSWORD: erp_123456
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - erp_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uerp", "-perp_123456"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # 一次性：迁移 + 基础种子 + 演示数据
+  migrate:
+    build: ../backend
+    env_file: ../.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && python seed_entry.py"
+    restart: "no"
+
+  api:
+    build: ../backend
+    env_file: ../.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      REDIS_URL: redis://redis:6379/0
+      # 拉单走 compose 网络内的 api 自己
+      MOCK_PLATFORM_BASE_URL: http://api:8000
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+
+  worker:
+    build: ../backend
+    env_file: ../.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      REDIS_URL: redis://redis:6379/0
+      MOCK_PLATFORM_BASE_URL: http://api:8000
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "-l", "info"]
+    restart: unless-stopped
+
+  frontend:
+    build: ../frontend
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  erp_mysql_data:
