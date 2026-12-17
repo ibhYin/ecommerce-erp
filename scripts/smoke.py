@@ -163,7 +163,32 @@ def main() -> int:
     )
     assert_inventory(client, sku["id"], warehouse_id, 70, 0, "发货后")
 
-    print("冒烟通过：采购入库 → 下单锁库 → 发货扣减 全链路 OK")
+    # 7) 售后退货 5：申请 → 审核 → 收货回补
+    so_detail = expect_status(
+        client.get(f"{API}/sales-orders/{so['id']}"), 200, "查订单明细"
+    )
+    item_id = so_detail["items"][0]["id"]
+    rt = expect_status(
+        client.post(
+            f"{API}/return-orders",
+            json={
+                "sales_order_id": so["id"],
+                "reason": "冒烟测试退货",
+                "items": [{"sales_order_item_id": item_id, "qty": 5}],
+            },
+        ),
+        201,
+        "申请退货",
+    )
+    expect_status(
+        client.post(f"{API}/return-orders/{rt['id']}/approve"), 200, "退货审核"
+    )
+    expect_status(
+        client.post(f"{API}/return-orders/{rt['id']}/receive"), 200, "退货收货"
+    )
+    assert_inventory(client, sku["id"], warehouse_id, 75, 0, "退货回补后")
+
+    print("冒烟通过：采购入库 → 下单锁库 → 发货扣减 → 售后回补 全链路 OK")
     return 0
 
 

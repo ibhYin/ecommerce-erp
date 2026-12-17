@@ -50,7 +50,9 @@ async def _cache_get(key: str) -> dict | None:
 
 async def _cache_set(key: str, data: dict) -> None:
     try:
-        await get_async_redis().set(key, json.dumps(data, ensure_ascii=False), ex=_CACHE_TTL_SECONDS)
+        await get_async_redis().set(
+            key, json.dumps(data, ensure_ascii=False), ex=_CACHE_TTL_SECONDS
+        )
     except Exception:  # noqa: BLE001
         logger.warning("看板缓存写入失败", exc_info=True)
 
