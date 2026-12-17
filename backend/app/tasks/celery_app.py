@@ -18,6 +18,8 @@ celery_app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     result_serializer="json",
+    # 显式注册任务模块（beat 发布的任务名要能被 worker 找到）
+    imports=("app.tasks.platform_tasks",),
     beat_schedule={
         "pull-platform-orders": {
             "task": "app.tasks.platform_tasks.pull_platform_orders",
