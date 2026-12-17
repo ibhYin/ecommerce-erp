@@ -15,6 +15,8 @@ const menus = [
   { path: '/inventory', title: '库存查询', permission: 'inventory:read' },
   { path: '/purchase-orders', title: '采购单', permission: 'purchase_order:read' },
   { path: '/sales-orders', title: '销售订单', permission: 'sales_order:read' },
+  { path: '/return-orders', title: '售后单', permission: 'return_order:read' },
+  { path: '/platform-orders', title: '平台订单', permission: 'platform_order:read' },
 ]
 const visibleMenus = computed(() => menus.filter((m) => auth.hasPermission(m.permission)))
 const activeMenu = computed(() => route.path)

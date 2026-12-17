@@ -7,6 +7,16 @@ export interface DashboardSummary {
   low_stock_count: number
 }
 
+export interface TrendPoint {
+  date: string
+  order_count: number
+  sales_amount: string
+}
+
 export function fetchSummary() {
   return apiGet<DashboardSummary>('/dashboard/summary')
+}
+
+export function fetchTrend(days: number) {
+  return apiGet<{ days: number; points: TrendPoint[] }>('/dashboard/trend', { days })
 }

@@ -44,6 +44,18 @@ const router = createRouter({
           component: () => import('@/views/SalesOrdersView.vue'),
           meta: { title: '销售订单' },
         },
+        {
+          path: 'return-orders',
+          name: 'return-orders',
+          component: () => import('@/views/ReturnOrdersView.vue'),
+          meta: { title: '售后单' },
+        },
+        {
+          path: 'platform-orders',
+          name: 'platform-orders',
+          component: () => import('@/views/PlatformOrdersView.vue'),
+          meta: { title: '平台订单' },
+        },
       ],
     },
   ],

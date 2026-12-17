@@ -1,12 +1,45 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { fetchSummary, type DashboardSummary } from '@/api/dashboard'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import * as echarts from 'echarts'
+import { fetchSummary, fetchTrend, type DashboardSummary } from '@/api/dashboard'
+import { listInventory, type InventoryRow } from '@/api/inventory'
 
 const summary = ref<DashboardSummary | null>(null)
+const lowStockRows = ref<InventoryRow[]>([])
+const chartEl = ref<HTMLDivElement>()
+let chart: echarts.ECharts | null = null
 
 onMounted(async () => {
-  const body = await fetchSummary()
-  summary.value = body.data
+  const summaryBody = await fetchSummary()
+  summary.value = summaryBody.data
+
+  // 近 7 天趋势折线图
+  const trendBody = await fetchTrend(7)
+  const points = trendBody.data.points
+  chart = echarts.init(chartEl.value!)
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', data: points.map((p) => p.date) },
+    yAxis: [{ type: 'value', name: '订单数' }, { type: 'value', name: '销售额' }],
+    series: [
+      { name: '订单数', type: 'line', smooth: true, data: points.map((p) => p.order_count) },
+      {
+        name: '销售额',
+        type: 'line',
+        smooth: true,
+        yAxisIndex: 1,
+        data: points.map((p) => Number(p.sales_amount)),
+      },
+    ],
+  })
+
+  // 低库存列表
+  const lowBody = await listInventory({ low_stock: 1, page_size: 10 })
+  lowStockRows.value = lowBody.data.items
+})
+
+onBeforeUnmount(() => {
+  chart?.dispose()
 })
 
 const cards = [
@@ -26,9 +59,27 @@ const cards = [
       </el-card>
     </el-col>
   </el-row>
-  <el-card class="tip-card">
-    <el-empty description="近 7 天趋势图在 Phase 5 补全" :image-size="80" />
-  </el-card>
+
+  <el-row :gutter="16">
+    <el-col :span="14">
+      <el-card>
+        <template #header>近 7 天趋势</template>
+        <div ref="chartEl" class="chart"></div>
+      </el-card>
+    </el-col>
+    <el-col :span="10">
+      <el-card>
+        <template #header>低库存预警（可用 &lt; 安全库存）</template>
+        <el-table :data="lowStockRows" size="small" border>
+          <el-table-column prop="sku_code" label="SKU 编码" width="130" />
+          <el-table-column prop="sku_name" label="名称" min-width="120" />
+          <el-table-column prop="qty_available" label="可用" width="80" />
+          <el-table-column prop="safe_stock" label="安全库存" width="90" />
+        </el-table>
+        <el-empty v-if="lowStockRows.length === 0" description="暂无低库存商品" :image-size="60" />
+      </el-card>
+    </el-col>
+  </el-row>
 </template>
 
 <style scoped>
@@ -43,5 +94,8 @@ const cards = [
   font-size: 28px;
   font-weight: 600;
   margin-top: 8px;
+}
+.chart {
+  height: 320px;
 }
 </style>
